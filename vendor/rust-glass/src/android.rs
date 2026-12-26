@@ -220,3 +220,40 @@ pub fn request_audio_access() {
         .v()
     });
 }
+
+/// Opens the system folder picker. The copy it makes is reported by [`folder_pick_result`].
+pub fn open_folder_picker() -> bool {
+    with_activity(|env, activity| {
+        let class = app_class(env, activity, "dev.rustify.app.FolderPickerActivity")?;
+        env.call_static_method(
+            &class,
+            jni_str!("launch"),
+            jni_sig!("(Landroid/content/Context;)V"),
+            &[JValue::Object(activity)],
+        )?
+        .v()
+    })
+    .is_some()
+}
+
+/// The folder the picker copied: `Some("")` when nothing was added, `None` while the picker is open.
+/// Reported once.
+pub fn folder_pick_result() -> Option<String> {
+    with_activity(|env, activity| {
+        let class = app_class(env, activity, "dev.rustify.app.FolderPickerActivity")?;
+        let value = env
+            .call_static_method(
+                &class,
+                jni_str!("take"),
+                jni_sig!("(Landroid/content/Context;)Ljava/lang/String;"),
+                &[JValue::Object(activity)],
+            )?
+            .l()?;
+        if value.as_raw().is_null() {
+            return Ok(None);
+        }
+        let value = env.cast_local::<JString>(value)?;
+        Ok(Some(value.try_to_string(env)?))
+    })
+    .flatten()
+}
