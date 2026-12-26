@@ -28,6 +28,11 @@
             </intent-filter>
         </activity>
 
+        <!-- The system folder picker's result comes back here; the copy runs in this process. -->
+        <activity
+            android:name=".FolderPickerActivity"
+            android:exported="false" />
+
         <service
             android:name=".PlaybackService"
             android:exported="false"

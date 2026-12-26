@@ -68,7 +68,8 @@ pub use app::system_bars;
 mod android;
 #[cfg(target_os = "android")]
 pub use android::{
-    audio_access_granted, media_update, push_media_command, request_audio_access, take_media_commands,
+    audio_access_granted, folder_pick_result, media_update, open_folder_picker, push_media_command,
+    request_audio_access, take_media_commands,
 };
 pub use color::Color;
 pub use context::{Context, Id, Order, Response, Sense, Waker};

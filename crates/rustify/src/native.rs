@@ -68,13 +68,26 @@ fn android_music_folder(granted: bool) -> Option<&'static str> {
     granted.then_some("/storage/emulated/0/Music")
 }
 
+/// The system folder picker copies the chosen folder into the app; this waits for that copy.
+/// It runs on a blocking thread, so waiting here is fine.
 #[cfg(target_os = "android")]
 pub fn pick_folder() -> Option<String> {
-    let folder = android_music_folder(rust_glass::audio_access_granted());
-    if folder.is_none() {
-        rust_glass::request_audio_access();
+    if !rust_glass::open_folder_picker() {
+        // No picker could be opened: use the shared Music folder if the app may read it.
+        let folder = android_music_folder(rust_glass::audio_access_granted());
+        if folder.is_none() {
+            rust_glass::request_audio_access();
+        }
+        return folder.map(str::to_owned);
     }
-    folder.map(str::to_owned)
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15 * 60);
+    while std::time::Instant::now() < deadline {
+        match rust_glass::folder_pick_result() {
+            Some(path) => return (!path.is_empty()).then_some(path),
+            None => std::thread::sleep(std::time::Duration::from_millis(400)),
+        }
+    }
+    None
 }
 
 #[cfg(all(test, target_os = "linux"))]
